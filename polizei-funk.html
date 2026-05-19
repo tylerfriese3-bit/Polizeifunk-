@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Polizei Funksystem – DIVERA 4.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #00ff88;
+    --green-dim: #00c865;
+    --red: #ff3b3b;
+    --amber: #ffaa00;
+    --blue: #3b9eff;
+    --bg: #0a0c0f;
+    --panel: #111418;
+    --panel2: #181d23;
+    --border: #2a3040;
+    --text: #c8d4e0;
+    --text-dim: #5a6a7a;
+    --glow-green: 0 0 12px #00ff8880, 0 0 30px #00ff8830;
+    --glow-red: 0 0 12px #ff3b3b80, 0 0 30px #ff3b3b30;
+    --glow-amber: 0 0 10px #ffaa0066;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 12px 40px;
+    background-image:
+      radial-gradient(ellipse 80% 40% at 50% 0%, #0d1a2a 0%, transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, #1a2030 39px, #1a2030 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, #1a2030 39px, #1a2030 40px);
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 18px;
+  }
+  .topbar-logo {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--green);
+    text-shadow: var(--glow-green);
+  }
+  .topbar-logo span { color: var(--text-dim); font-weight: 400; }
+  .topbar-clock {
+    font-size: .85rem;
+    color: var(--amber);
+    text-shadow: var(--glow-amber);
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: var(--glow-green);
+    display: inline-block;
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ── MAIN LAYOUT ── */
+  .main { width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* ── PANEL ── */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px;
+    position: relative;
+  }
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 16px; right: 16px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--green-dim), transparent);
+    opacity: .35;
+  }
+  .panel-label {
+    font-family: 'Oswald', sans-serif;
+    font-size: .7rem;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  /* ── UNIT CONFIG ── */
+  .config-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .config-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 130px; }
+  .config-field label { font-size: .7rem; color: var(--text-dim); letter-spacing: 2px; }
+  .config-field input, .config-field select {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .9rem;
+    padding: 7px 10px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .config-field input:focus, .config-field select:focus { border-color: var(--green); box-shadow: var(--glow-green); }
+  .config-field select option { background: #1a1f28; }
+
+  /* ── KANAL / FREQUENZ ── */
+  .channel-display {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+  }
+  .channel-name {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--amber);
+    text-shadow: var(--glow-amber);
+    letter-spacing: 2px;
+  }
+  .freq { font-size: .8rem; color: var(--text-dim); }
+  .channel-btns { display: flex; gap: 6px; }
+  .ch-btn {
+    background: #1e2530;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    width: 30px; height: 30px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .ch-btn:hover { background: #2a3340; border-color: var(--amber); color: var(--amber); }
+
+  /* ── SIGNAL METER ── */
+  .signal-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .signal-label { font-size: .7rem; color: var(--text-dim); width: 56px; }
+  .signal-bars { display: flex; gap: 3px; align-items: flex-end; height: 18px; }
+  .bar { width: 6px; border-radius: 1px; background: var(--border); transition: background .3s; }
+  .bar.active { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .bar:nth-child(1) { height: 5px; }
+  .bar:nth-child(2) { height: 8px; }
+  .bar:nth-child(3) { height: 11px; }
+  .bar:nth-child(4) { height: 14px; }
+  .bar:nth-child(5) { height: 18px; }
+  .squelch { font-size: .72rem; color: var(--text-dim); margin-left: auto; }
+  .squelch span { color: var(--green); }
+
+  /* ── LOG ── */
+  .log-box {
+    background: #080b0e;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    height: 200px;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .log-entry {
+    font-size: .78rem;
+    line-height: 1.5;
+    padding: 4px 8px;
+    border-radius: 2px;
+    border-left: 2px solid transparent;
+    animation: fadeIn .3s ease;
+  }
+  @keyframes fadeIn { from{opacity:0;transform:translateX(-6px)} to{opacity:1;transform:none} }
+  .log-entry.out { border-color: var(--green); color: var(--green); background: #00ff8808; }
+  .log-entry.in  { border-color: var(--blue);  color: var(--blue);  background: #3b9eff08; }
+  .log-entry.sys { border-color: var(--amber); color: var(--amber); background: #ffaa0008; }
+  .log-time { color: var(--text-dim); margin-right: 8px; }
+  .log-unit { font-weight: bold; margin-right: 6px; }
+
+  /* ── QUICK CODES ── */
+  .codes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 6px;
+  }
+  .code-btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .72rem;
+    padding: 7px 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: all .15s;
+    line-height: 1.4;
+  }
+  .code-btn .code-id { color: var(--amber); font-size: .85rem; display: block; }
+  .code-btn:hover { border-color: var(--amber); background: #ffaa0010; }
+  .code-btn:active { transform: scale(.97); }
+
+  /* ── PTT BUTTON ── */
+  .ptt-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+  }
+  .ptt-ring {
+    width: 130px; height: 130px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    border: 3px solid var(--border);
+    position: relative;
+    transition: border-color .15s;
+  }
+  .ptt-ring.transmitting {
+    border-color: var(--red);
+    box-shadow: 0 0 0 6px #ff3b3b22, 0 0 40px #ff3b3b40;
+    animation: ringPulse .6s infinite;
+  }
+  @keyframes ringPulse {
+    0%,100%{box-shadow:0 0 0 6px #ff3b3b22,0 0 40px #ff3b3b40}
+    50%{box-shadow:0 0 0 12px #ff3b3b10,0 0 60px #ff3b3b25}
+  }
+  #pttBtn {
+    width: 106px; height: 106px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #2a3040, #111620);
+    border: 2px solid #2a3040;
+    color: var(--text);
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all .1s;
+    user-select: none;
+    -webkit-user-select: none;
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  }
+  #pttBtn svg { width: 28px; height: 28px; fill: var(--text-dim); transition: fill .1s; }
+  #pttBtn:active, #pttBtn.active {
+    background: radial-gradient(circle at 35% 35%, #3a1010, #1e0808);
+    border-color: var(--red);
+    color: var(--red);
+    box-shadow: inset 0 2px 8px #00000060;
+  }
+  #pttBtn:active svg, #pttBtn.active svg { fill: var(--red); }
+  .ptt-hint { font-size: .7rem; color: var(--text-dim); letter-spacing: 2px; }
+  .tx-indicator {
+    display: flex; align-items: center; gap: 8px;
+    font-size: .8rem;
+    color: var(--text-dim);
+    height: 22px;
+  }
+  .tx-indicator.active { color: var(--red); text-shadow: var(--glow-red); }
+  .tx-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--text-dim);
+    transition: background .1s;
+  }
+  .tx-indicator.active .tx-dot {
+    background: var(--red);
+    box-shadow: var(--glow-red);
+    animation: blink .5s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── FREE MESSAGE ── */
+  .msg-row { display: flex; gap: 8px; }
+  #msgInput {
+    flex: 1;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .88rem;
+    padding: 8px 12px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  #msgInput:focus { border-color: var(--green); box-shadow: var(--glow-green); }
+  #msgInput::placeholder { color: var(--text-dim); }
+  .send-btn {
+    background: #0d2018;
+    border: 1px solid var(--green-dim);
+    border-radius: 2px;
+    color: var(--green);
+    font-family: 'Oswald', sans-serif;
+    font-size: .85rem;
+    letter-spacing: 2px;
+    padding: 8px 18px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .send-btn:hover { background: #143020; box-shadow: var(--glow-green); }
+  .send-btn:active { transform: scale(.97); }
+
+  /* ── STATUS STRIP ── */
+  .status-strip {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .status-badge {
+    font-size: .7rem;
+    padding: 5px 12px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    cursor: pointer;
+    transition: all .15s;
+    letter-spacing: 1px;
+  }
+  .status-badge.s1 { color: #a0ffa0; }
+  .status-badge.s2 { color: var(--amber); }
+  .status-badge.s3 { color: var(--red); }
+  .status-badge.s4 { color: var(--blue); }
+  .status-badge.active { opacity: 1; }
+  .status-badge.inactive { opacity: .45; }
+  .status-badge:hover { opacity: 1; border-color: currentColor; }
+  .current-status {
+    font-size: .75rem;
+    color: var(--text-dim);
+    margin-top: 8px;
+  }
+  .current-status span { color: var(--green); }
+
+  /* ── NOISE ANIMATION ── */
+  .noise-wave {
+    display: flex; align-items: center; gap: 2px; height: 20px;
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  .noise-wave.active { opacity: 1; }
+  .wave-bar {
+    width: 3px; border-radius: 2px;
+    background: var(--green);
+    animation: wave 0.4s infinite alternate;
+  }
+  @keyframes wave { from{height:4px} to{height:16px} }
+  .wave-bar:nth-child(1){animation-delay:0s}
+  .wave-bar:nth-child(2){animation-delay:.07s}
+  .wave-bar:nth-child(3){animation-delay:.14s}
+  .wave-bar:nth-child(4){animation-delay:.21s}
+  .wave-bar:nth-child(5){animation-delay:.07s}
+  .wave-bar:nth-child(6){animation-delay:.14s}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo"><span>▐</span>POLIZEI<span> FUNK </span>▌ <span style="font-size:.75rem;letter-spacing:2px">BOS</span></div>
+  <div class="topbar-clock"><span class="status-dot"></span><span id="clock">00:00:00</span></div>
+</div>
+
+<div class="main">
+
+  <!-- EINHEIT CONFIG -->
+  <div class="panel">
+    <div class="panel-label">▸ Einheit / Kennung</div>
+    <div class="config-row">
+      <div class="config-field">
+        <label>RUFNAME</label>
+        <input type="text" id="callsign" value="2-3" placeholder="z.B. 2-3" maxlength="10">
+      </div>
+      <div class="config-field">
+        <label>EINHEIT</label>
+        <select id="unitType">
+          <option value="Streife">Streife</option>
+          <option value="FüGr">FüGr</option>
+          <option value="ELW">ELW</option>
+          <option value="Leitstelle">Leitstelle</option>
+          <option value="SEK">SEK</option>
+          <option value="VerkehrsPol.">VerkehrsPol.</option>
+        </select>
+      </div>
+      <div class="config-field">
+        <label>REVIER</label>
+        <input type="text" id="revier" value="3" placeholder="z.B. 3" maxlength="6">
+      </div>
+    </div>
+  </div>
+
+  <!-- KANAL -->
+  <div class="panel">
+    <div class="panel-label">▸ Kanal / Frequenz</div>
+    <div class="channel-display">
+      <div>
+        <div class="channel-name" id="channelName">BLAULICHT 1</div>
+        <div class="freq" id="channelFreq">███ 155.340 MHz ███</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:16px">
+        <div class="noise-wave" id="noiseWave">
+          <div class="wave-bar"></div><div class="wave-bar"></div>
+          <div class="wave-bar"></div><div class="wave-bar"></div>
+          <div class="wave-bar"></div><div class="wave-bar"></div>
+        </div>
+        <div class="channel-btns">
+          <button class="ch-btn" onclick="changeChannel(-1)">◀</button>
+          <button class="ch-btn" onclick="changeChannel(1)">▶</button>
+        </div>
+      </div>
+    </div>
+    <div class="signal-row">
+      <div class="signal-label">SIGNAL</div>
+      <div class="signal-bars" id="signalBars">
+        <div class="bar active"></div><div class="bar active"></div>
+        <div class="bar active"></div><div class="bar active"></div>
+        <div class="bar"></div>
+      </div>
+      <div class="squelch">SQ <span id="sqVal">4</span>/5</div>
+    </div>
+  </div>
+
+  <!-- FUNKLOG -->
+  <div class="panel">
+    <div class="panel-label">▸ Funklog</div>
+    <div class="log-box" id="logBox">
+      <div class="log-entry sys"><span class="log-time" id="sysTime"></span>▸ System bereit. Kanal BLAULICHT 1 aktiv.</div>
+    </div>
+  </div>
+
+  <!-- STATUS -->
+  <div class="panel">
+    <div class="panel-label">▸ Status (BOS)</div>
+    <div class="status-strip">
+      <div class="status-badge s1 active" onclick="setStatus(1,'Einsatzbereit')">S1 – BEREIT</div>
+      <div class="status-badge s2 inactive" onclick="setStatus(2,'Nicht Einsatzbereit')">S2 – N.BEREIT</div>
+      <div class="status-badge s3 inactive" onclick="setStatus(3,'NOTRUF')">S3 – NOTRUF</div>
+      <div class="status-badge s4 inactive" onclick="setStatus(4,'Am Einsatzort')">S4 – AM ORT</div>
+      <div class="status-badge inactive" style="color:#cc88ff" onclick="setStatus(5,'Sprechwunsch')">S5 – SPRECH</div>
+      <div class="status-badge inactive" style="color:#aaa" onclick="setStatus(6,'Außer Dienst')">S6 – A.DIENST</div>
+    </div>
+    <div class="current-status">Aktueller Status: <span id="currentStatus">S1 – Einsatzbereit</span></div>
+  </div>
+
+  <!-- PTT -->
+  <div class="panel">
+    <div class="panel-label">▸ Push to Talk</div>
+    <div class="ptt-area">
+      <div class="tx-indicator" id="txIndicator">
+        <div class="tx-dot"></div>
+        <span id="txText">BEREIT</span>
+      </div>
+      <div class="ptt-ring" id="pttRing">
+        <button id="pttBtn" onmousedown="startPTT()" onmouseup="stopPTT()" ontouchstart="startPTT(event)" ontouchend="stopPTT()">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 1a4 4 0 014 4v7a4 4 0 01-8 0V5a4 4 0 014-4zm-1 17.93A8.001 8.001 0 014 12H2a10 10 0 0010 10v-2a8 8 0 01-1-.07zM22 12h-2a8.001 8.001 0 01-9 7.93V22a10 10 0 0011-10z"/>
+          </svg>
+          PTT
+        </button>
+      </div>
+      <div class="ptt-hint">DRÜCKEN UND HALTEN • SPACE-TASTE</div>
+    </div>
+  </div>
+
+  <!-- SCHNELLCODES -->
+  <div class="panel">
+    <div class="panel-label">▸ Schnellmeldungen</div>
+    <div class="codes-grid" id="codesGrid"></div>
+  </div>
+
+  <!-- FREIE NACHRICHT -->
+  <div class="panel">
+    <div class="panel-label">▸ Freie Funknachricht</div>
+    <div class="msg-row">
+      <input type="text" id="msgInput" placeholder="Meldung eingeben..." maxlength="120">
+      <button class="send-btn" onclick="sendFreeMsg()">SENDEN</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────
+const channels = [
+  { name:'BLAULICHT 1', freq:'155.340 MHz' },
+  { name:'BLAULICHT 2', freq:'155.580 MHz' },
+  { name:'EINSATZ A',   freq:'158.250 MHz' },
+  { name:'LEITSTELLE',  freq:'160.100 MHz' },
+  { name:'TAKTIK 1',    freq:'162.300 MHz' },
+];
+let channelIdx = 0;
+
+const quickCodes = [
+  { id:'10-4',  text:'Verstanden / OK' },
+  { id:'10-7',  text:'Außer Dienst' },
+  { id:'10-8',  text:'Im Dienst' },
+  { id:'10-20', text:'Position/Standort?' },
+  { id:'10-23', text:'Am Einsatzort' },
+  { id:'10-33', text:'NOTRUF – Sofort Hilfe' },
+  { id:'10-51', text:'Fahrzeugkontrolle' },
+  { id:'10-52', text:'Ambulanz anfordern' },
+  { id:'10-70', text:'Person flüchtig' },
+  { id:'10-99', text:'Einsatz beendet' },
+  { id:'KLAR',  text:'Kanal klar / Ende' },
+  { id:'KOMMEN',text:'Bitte antworten' },
+];
+
+// ── CLOCK ────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('de-DE', {hour12:false});
+}
+setInterval(updateClock, 1000); updateClock();
+document.getElementById('sysTime').textContent = new Date().toLocaleTimeString('de-DE',{hour12:false})+' ';
+
+// ── CHANNEL ──────────────────────────────────────────────────
+function changeChannel(dir) {
+  channelIdx = (channelIdx + dir + channels.length) % channels.length;
+  const ch = channels[channelIdx];
+  document.getElementById('channelName').textContent = ch.name;
+  document.getElementById('channelFreq').textContent = '███ ' + ch.freq + ' ███';
+  addLog('sys', 'Kanal gewechselt → ' + ch.name + ' (' + ch.freq + ')');
+  randomSignal();
+}
+function randomSignal() {
+  const bars = document.querySelectorAll('#signalBars .bar');
+  const strength = 2 + Math.floor(Math.random() * 4);
+  document.getElementById('sqVal').textContent = strength;
+  bars.forEach((b,i) => b.classList.toggle('active', i < strength));
+}
+
+// ── LOG ───────────────────────────────────────────────────────
+function addLog(type, text, unit) {
+  const box = document.getElementById('logBox');
+  const time = new Date().toLocaleTimeString('de-DE', {hour12:false});
+  const div = document.createElement('div');
+  div.className = 'log-entry ' + type;
+  const unitPart = unit ? `<span class="log-unit">[${unit}]</span>` : '';
+  div.innerHTML = `<span class="log-time">${time}</span>${unitPart}${text}`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  // max 60 entries
+  while (box.children.length > 60) box.removeChild(box.firstChild);
+}
+
+function getCallId() {
+  const cs = document.getElementById('callsign').value.trim() || '??';
+  const rv = document.getElementById('revier').value.trim() || '?';
+  const ut = document.getElementById('unitType').value;
+  return `Revier ${rv} / ${ut} ${cs}`;
+}
+
+// ── PTT ───────────────────────────────────────────────────────
+let transmitting = false;
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playBeep(freq, dur, vol=0.18) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.frequency.value = freq;
+  osc.type = 'square';
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
+
+function playStaticNoise(dur) {
+  const bufSize = audioCtx.sampleRate * dur;
+  const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * 0.08;
+  const src = audioCtx.createBufferSource();
+  const gain = audioCtx.createGain();
+  src.buffer = buf;
+  src.connect(gain); gain.connect(audioCtx.destination);
+  gain.gain.setValueAtTime(0.6, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  src.start(); src.stop(audioCtx.currentTime + dur);
+}
+
+function startPTT(e) {
+  if (e) e.preventDefault();
+  if (transmitting) return;
+  transmitting = true;
+  audioCtx.resume();
+  playBeep(880, 0.12);
+  document.getElementById('pttBtn').classList.add('active');
+  document.getElementById('pttRing').classList.add('transmitting');
+  const tx = document.getElementById('txIndicator');
+  tx.classList.add('active');
+  document.getElementById('txText').textContent = '● SENDE...';
+  document.getElementById('noiseWave').classList.add('active');
+}
+
+function stopPTT() {
+  if (!transmitting) return;
+  transmitting = false;
+  playBeep(660, 0.18);
+  playStaticNoise(0.3);
+  document.getElementById('pttBtn').classList.remove('active');
+  document.getElementById('pttRing').classList.remove('transmitting');
+  const tx = document.getElementById('txIndicator');
+  tx.classList.remove('active');
+  document.getElementById('txText').textContent = 'BEREIT';
+  document.getElementById('noiseWave').classList.remove('active');
+  addLog('out', '▸ Sprachtransmission über Kanal ' + channels[channelIdx].name, getCallId());
+}
+
+// Space-Taste als PTT
+document.addEventListener('keydown', e => { if (e.code==='Space' && !e.repeat) startPTT(); });
+document.addEventListener('keyup',   e => { if (e.code==='Space') stopPTT(); });
+
+// ── STATUS ────────────────────────────────────────────────────
+function setStatus(num, label) {
+  document.querySelectorAll('.status-badge').forEach(b => b.classList.replace('active','inactive'));
+  event.target.classList.replace('inactive','active');
+  document.getElementById('currentStatus').textContent = 'S'+num+' – '+label;
+  addLog('sys', `Status S${num} gesetzt: ${label}`, getCallId());
+}
+
+// ── SCHNELLCODES ──────────────────────────────────────────────
+const grid = document.getElementById('codesGrid');
+quickCodes.forEach(c => {
+  const btn = document.createElement('button');
+  btn.className = 'code-btn';
+  btn.innerHTML = `<span class="code-id">${c.id}</span>${c.text}`;
+  btn.onclick = () => {
+    playBeep(880, 0.08);
+    setTimeout(() => { playBeep(660, 0.12); }, 120);
+    addLog('out', `▸ ${c.id} – ${c.text}`, getCallId());
+  };
+  grid.appendChild(btn);
+});
+
+// ── FREIE NACHRICHT ───────────────────────────────────────────
+function sendFreeMsg() {
+  const inp = document.getElementById('msgInput');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  playBeep(880, 0.1); setTimeout(() => playBeep(660, 0.15), 130);
+  addLog('out', '▸ ' + msg, getCallId());
+  inp.value = '';
+}
+document.getElementById('msgInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendFreeMsg();
+});
+
+// ── INIT ──────────────────────────────────────────────────────
+randomSignal();
+</script>
+</body>
+</html>
